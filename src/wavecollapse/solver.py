@@ -171,3 +171,15 @@ def _tile_order(
         return rng.random() ** (1.0 / normalised[tile])
 
     return sorted(possible_tiles, key=key, reverse=True)
+
+
+class _Search:
+    def __init__(self, rules: Rules, rng: random.Random, max_nodes: int):
+        self.rules = rules
+        self.rng = rng
+        self.max_nodes = max_nodes
+        self.nodes = 0
+        self.steps = 0
+        self.backtracks = 0
+        self.contradictions = 0
+        self.last_failure: tuple = (-1, -1)
