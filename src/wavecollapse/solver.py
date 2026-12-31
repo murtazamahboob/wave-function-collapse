@@ -73,3 +73,61 @@ class GenerationFailure(Exception):
             f"generation failed at cell ({self.row}, {self.col}) "
             f"after {self.step} steps: {self.reason}"
         )
+
+
+def _compatible_mask(rules: Rules, cell_possible: np.ndarray, direction: str) -> np.ndarray:
+    """Tiles a neighbour may still take, given the cell's possibilities.
+
+    ``direction`` is where the neighbour sits relative to the cell.
+    """
+    if direction == "right":
+        # neighbour tile b needs some cell tile a with right[a, b].
+        return rules.right[cell_possible, :].any(axis=0)
+    if direction == "left":
+        # neighbour tile a needs some cell tile b with right[a, b].
+        return rules.right[:, cell_possible].any(axis=1)
+    if direction == "down":
+        return rules.down[cell_possible, :].any(axis=0)
+    # "up"
+    return rules.down[:, cell_possible].any(axis=1)
+
+
+def _propagate(possible: np.ndarray, rules: Rules, start: tuple) -> tuple:
+    """Propagate constraints from ``start`` through the wave.
+
+    Returns ``(ok, steps)``; on failure ``ok`` is False and the
+    second value is the (row, col) of the first emptied cell.
+    """
+    height, width, _ = possible.shape
+    steps = 0
+    queue: deque = deque([start])
+    seen = {start}
+    while queue:
+        r, c = queue.popleft()
+        seen.discard((r, c))
+        cell_possible = possible[r, c]
+        for dr, dc, direction in _NEIGHBOURS:
+            nr, nc = r + dr, c + dc
+            if not (0 <= nr < height and 0 <= nc < width):
+                continue
+            steps += 1
+            mask = _compatible_mask(rules, cell_possible, direction)
+            neighbour = possible[nr, nc]
+            new = neighbour & mask
+            if not new.any():
+                return False, (nr, nc)
+            if not np.array_equal(new, neighbour):
+                possible[nr, nc] = new
+                if (nr, nc) not in seen:
+                    seen.add((nr, nc))
+                    queue.append((nr, nc))
+    return True, steps
+
+
+def _lowest_entropy_cell(possible: np.ndarray, rng: random.Random) -> tuple:
+    entropy = possible.sum(axis=2)
+    # Uncollapsed cells have entropy > 1; collapsed cells have 1.
+    candidates = np.argwhere(entropy > 1)
+    lowest = int(entropy[candidates[:, 0], candidates[:, 1]].min())
+    tied = [tuple(cell) for cell in candidates if entropy[cell[0], cell[1]] == lowest]
+    return rng.choice(tied)
