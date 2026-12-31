@@ -199,3 +199,10 @@ class _Search:
             possible.argmax(axis=2)[collapsed],
             minlength=self.rules.tile_count,
         )
+        ordered = _tile_order(
+            tiles,
+            self.rules.sample_frequencies,
+            self.rng,
+            collapsed_counts=tuple(int(x) for x in counts),
+            total_cells=int(possible.shape[0] * possible.shape[1]),
+        )
