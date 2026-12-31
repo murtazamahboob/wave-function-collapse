@@ -183,3 +183,19 @@ class _Search:
         self.backtracks = 0
         self.contradictions = 0
         self.last_failure: tuple = (-1, -1)
+
+    def run(self, possible: np.ndarray) -> np.ndarray | None:
+        self.nodes += 1
+        if self.nodes > self.max_nodes:
+            self.last_failure = (-1, -1)
+            return None
+        entropy = possible.sum(axis=2)
+        if bool((entropy == 1).all()):
+            return possible.argmax(axis=2).astype(np.int64)
+        r, c = _lowest_entropy_cell(possible, self.rng)
+        tiles = [int(t) for t in np.flatnonzero(possible[r, c])]
+        collapsed = possible.sum(axis=2) == 1
+        counts = np.bincount(
+            possible.argmax(axis=2)[collapsed],
+            minlength=self.rules.tile_count,
+        )
