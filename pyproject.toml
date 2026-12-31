@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wave-function-collapse"
+version = "1.0.0"
+description = "Wave Function Collapse from scratch in pure NumPy: learn tile adjacency rules from a small fictional terrain sample, then generate larger maps by entropy-guided collapse and constraint propagation with backtracking — every map verified cell-by-cell against the learned rules, with honest failure instead of an invalid map. Fully offline, deterministic, seeded."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["numpy==1.26.4"]
+
+[project.scripts]
+wavecollapse = "wavecollapse.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
