@@ -36,7 +36,7 @@ from .rules import Rules, verify_grid
 _NEIGHBOURS = (
     (0, 1, "right"),   # neighbour to the right
     (0, -1, "left"),   # neighbour to the left
-    (1, 0, "down"),    # neighbour below
+    (1, 0, "down"),   # neighbour below
     (-1, 0, "up"),     # neighbour above
 )
 
