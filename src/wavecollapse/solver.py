@@ -206,3 +206,8 @@ class _Search:
             collapsed_counts=tuple(int(x) for x in counts),
             total_cells=int(possible.shape[0] * possible.shape[1]),
         )
+        for tile in ordered:
+            trial = possible.copy()
+            trial[r, c, :] = False
+            trial[r, c, tile] = True
+            ok, info = _propagate(trial, self.rules, (r, c))
