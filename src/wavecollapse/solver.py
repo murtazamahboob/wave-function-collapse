@@ -131,3 +131,43 @@ def _lowest_entropy_cell(possible: np.ndarray, rng: random.Random) -> tuple:
     lowest = int(entropy[candidates[:, 0], candidates[:, 1]].min())
     tied = [tuple(cell) for cell in candidates if entropy[cell[0], cell[1]] == lowest]
     return rng.choice(tied)
+
+
+def _tile_order(
+    possible_tiles: list,
+    frequencies: tuple,
+    rng: random.Random,
+    collapsed_counts: tuple | None = None,
+    total_cells: int | None = None,
+) -> list:
+    """Order candidate tiles, biased toward the sample frequencies
+    and steered toward them as the map fills in.
+
+    Exponential race: each tile draws ``rng.random() ** (1 / weight)``
+    and the largest key goes first. The weight starts at the sample
+    frequency and is then scaled by the tile's remaining quota
+    (target count minus cells already collapsed to it), so a tile
+    that is already over-represented in the map loses priority and
+    an under-represented one gains it. Without the steering, banded
+    terrain like this sample drifts badly — e.g. an early water
+    collapse can grow into a water region covering most of the map.
+    The floor keeps an over-quota tile possible, which the rules
+    sometimes require. Deterministic for a seed.
+    """
+    weights: dict = {}
+    for tile in possible_tiles:
+        freq = frequencies[tile] if tile < len(frequencies) else 0.0
+        weight = max(freq, 0.01)
+        if collapsed_counts is not None and total_cells:
+            target = freq * total_cells
+            count = collapsed_counts[tile] if tile < len(collapsed_counts) else 0
+            remaining = target - count
+            weight *= max(remaining, 0.5) / max(target, 1.0)
+        weights[tile] = max(weight, 0.001)
+    total_weight = sum(weights.values())
+    normalised = {t: w / total_weight for t, w in weights.items()}
+
+    def key(tile: int) -> float:
+        return rng.random() ** (1.0 / normalised[tile])
+
+    return sorted(possible_tiles, key=key, reverse=True)
